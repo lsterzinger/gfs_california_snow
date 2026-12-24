@@ -1,0 +1,64 @@
+# .github/workflows/deploy-pages.yml
+name: Deploy marimo notebook to GitHub Pages
+
+on:
+  push:
+    branches: [main]          # Rebuild whenever main changes
+  workflow_dispatch:          # Allow manual runs from the Actions tab
+
+# Minimum permissions required for GitHub Pages deployment
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Prevent overlapping deployments; let an in-progress one finish
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the repository code
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Install pixi and the environment from pixi.lock (cached between runs)
+      - name: Set up pixi
+        uses: prefix-dev/setup-pixi@v0.8.1
+        with:
+          cache: true          # Cache the environment for faster builds
+          locked: true         # Fail if pixi.lock is out of date with pixi.toml
+
+      # Install uv
+      - name: Install UV
+        run: pixi add uv
+      # Run the marimo WASM export inside the pixi environment
+      - name: Export marimo notebook to HTML/WASM
+        run: pixi run marimo export html-wasm gfs_california_snow.py -o ./github-pages/ --mode run
+        # If you added the pixi task above, you can use instead:
+        # run: pixi run export-pages
+
+      # Configure GitHub Pages metadata
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      # Package the exported folder as a Pages artifact
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./github-pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      # Publish the uploaded artifact to GitHub Pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
