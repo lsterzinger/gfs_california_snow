@@ -1,0 +1,18 @@
+[workspace]
+authors = ["Lucas Sterzinger <lucassterzinger@gmail.com>"]
+channels = ["conda-forge"]
+name = "gfs_california_snow"
+platforms = ["osx-arm64"]
+version = "0.1.0"
+
+[tasks]
+
+[dependencies]
+marimo = ">=0.26.1,<0.27"
+matplotlib = ">=3.11.2,<4"
+cartopy = ">=0.26.0,<0.27"
+altair = ">=6.4.0,<7"
+
+[pypi-dependencies]
+dynamical-catalog = ">=1.1.1, <2"
+leafmap = ">=0.64.8, <0.65"
