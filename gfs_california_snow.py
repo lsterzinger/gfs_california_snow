@@ -11,11 +11,12 @@ def _():
     import marimo as mo
     import xarray as xr
     import pandas as pd
+    import numpy as np
     import matplotlib.pyplot as plt
     import matplotlib.dates as mdates
 
 
-    return dynamical_catalog, mdates, mo, pd, plt
+    return dynamical_catalog, mdates, mo, np, pd, plt
 
 
 @app.cell
@@ -58,36 +59,60 @@ def _(ds, latmax, latmin, lonmax, lonmin):
 def _(ds_i80, pd):
     t1 = pd.to_datetime(ds_i80['time'])[0]
     t2 = pd.to_datetime(ds_i80['time'])[-1]
-    return t1, t2
 
 
 @app.cell
-def _(mo, t1, t2):
-    seltime1 = mo.ui.datetime(start=t1, stop=t2,precision='hour')
+def _(ds_i80, mo, pd):
+    range = mo.ui.date_range.from_series(pd.to_datetime(ds_i80['time'].to_series()),)
+    range
+    return (range,)
 
 
 @app.cell
-def _(mo, t1, t2):
-    seltime2 = mo.ui.datetime(start=t1, stop=t2)
+def _(pd, range):
+    d1, d2 = pd.to_datetime(range.value).tz_localize('US/Pacific')
+    return d1, d2
 
 
 @app.cell
-def _(ds_i80, mdates, plt):
-    ax = plt.subplot()
-    (ds_i80['precipitation_rate_surface'].mean(['latitude','longitude'])*3600*0.03937008).plot(x='time', ax=ax)
-    ax.set_ylabel('Precipitation Rate [liquid inches/hr]')
+def _(d1, d2, ds_i80, mdates, plt):
+    precip_plot = plt.subplot()
+    (ds_i80['average_precipitation_rate_surface'].sel(time=slice(d1, d2)).mean(['latitude','longitude'])).plot(x='time', ax=precip_plot)
+    precip_plot.set_ylabel('Precipitation Rate [liquid inches/hr]')
 
 
     myFmt = mdates.DateFormatter('%m/%d %H:%M')
-    ax.xaxis.set_major_formatter(myFmt)
-    ax.tick_params(axis='x', labelrotation=45)
-    plt.setp(ax.get_xticklabels(), ha='right')
+    precip_plot.xaxis.set_major_formatter(myFmt)
+    precip_plot.tick_params(axis='x', labelrotation=45)
+    plt.setp(precip_plot.get_xticklabels(), ha='right')
     plt.show()
+    return (myFmt,)
 
 
 @app.cell
-def _(ds_i80):
-    ds_i80['lead_time']
+def _(d1, d2, ds_i80, myFmt, np, plt):
+    fig, (precip_plot, wind_plot) = plt.subplots(2,1, sharex=True)
+
+    (ds_i80['average_precipitation_rate_surface'].sel(time=slice(d1, d2)).mean(['latitude','longitude'])*3600*0.03937008*10).plot(x='time', ax=precip_plot, label='Precip Rate')
+    (ds_i80['snow_thickness_surface'].sel(time=slice(d1, d2)).mean(['latitude','longitude'])*3.28*12).diff('lead_time').plot(x='time', ax=precip_plot, label='Accumulation Rate')
+    precip_plot.set_ylabel('[inches/hr]')
+
+
+    (np.sqrt(ds_i80['wind_u_10m']**2 + ds_i80['wind_v_10m']**2).sel(time=slice(d1, d2)).mean(['latitude','longitude'])*2.236936).plot(x='time', ax=wind_plot, label="Sustained")
+    (ds_i80['wind_gust_surface'].sel(time=slice(d1, d2)).mean(['latitude','longitude'])*2.236936).plot(x='time', ax=wind_plot, label='Gust')
+
+    wind_plot.set_title('')
+    precip_plot.set_title('')
+
+    wind_plot.set_ylabel('Wind Speed [mph]]')
+
+    wind_plot.xaxis.set_major_formatter(myFmt)
+    wind_plot.tick_params(axis='x', labelrotation=45)
+    plt.setp(wind_plot.get_xticklabels(), ha='right')
+    precip_plot.legend()
+    wind_plot.legend()
+    plt.tight_layout()
+    plt.show()
 
 
 app._unparsable_cell(
