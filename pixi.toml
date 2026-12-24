@@ -2,10 +2,11 @@
 authors = ["Lucas Sterzinger <lucassterzinger@gmail.com>"]
 channels = ["conda-forge"]
 name = "gfs_california_snow"
-platforms = ["osx-arm64"]
+platforms = ["osx-arm64", "osx-64", "linux-64", "win-64"]
 version = "0.1.0"
 
 [tasks]
+notebook = "marimo edit gfs_california_snow.py"
 
 [dependencies]
 marimo = ">=0.26.1,<0.27"
